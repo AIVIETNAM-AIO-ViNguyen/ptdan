@@ -1,0 +1,53 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: unitrade-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: unitrade
+      MYSQL_USER: unitrade
+      MYSQL_PASSWORD: unitrade123
+      MYSQL_ROOT_PASSWORD: rootpassword123
+      TZ: Asia/Ho_Chi_Minh
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  unitrade-app:
+    build: .
+    container_name: unitrade-app
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: mysql
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: unitrade
+      DB_USER: unitrade
+      DB_PASS: unitrade123
+      JWT_SECRET: ${JWT_SECRET:-UniTradePTDA14SuperSecretKeyForJwtSigning2026HaUISecondhandPlatform!}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      SEED_ENABLED: "true"
+      SEED_PRODUCT_COUNT: "500"
+    ports:
+      - "8080:8080"
+    volumes:
+      - upload_data:/app/uploads
+
+volumes:
+  mysql_data:
+  upload_data:
